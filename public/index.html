@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>hey ai</title>
+<meta name="theme-color" content="#0f0f14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="hey ai">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top">
+  <h1>hey <b>ai</b></h1>
+  <button id="settingsBtn" class="icon" aria-label="설정">⚙︎</button>
+</header>
+
+<main>
+  <!-- 1. 말하기 -->
+  <section class="capture">
+    <p id="hint" class="hint">눌러서 말하기 · 다시 누르면 저장</p>
+    <button id="mic" class="mic" aria-label="말하기">
+      <span class="ring"></span>
+      <svg viewBox="0 0 24 24" width="56" height="56" aria-hidden="true"><path fill="currentColor" d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 1 0-7 0v6A3.5 3.5 0 0 0 12 15Zm6-3.5a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.91V20H8.5a1 1 0 1 0 0 2h7a1 1 0 1 0 0-2H13v-2.59a6 6 0 0 0 5-5.91Z"/></svg>
+    </button>
+    <p id="live" class="live" aria-live="polite"></p>
+    <form id="typeForm" class="typeForm">
+      <input id="typeInput" placeholder="또는 대충 쓰기 · 궁금한 것도 OK" autocomplete="off" enterkeyhint="done">
+      <button type="submit" aria-label="저장">↵</button>
+    </form>
+  </section>
+
+  <!-- 2. 모아둔 것 -->
+  <section class="inbox">
+    <div class="filters" id="filters"></div>
+    <ul id="list" class="list"></ul>
+    <p id="empty" class="empty">아직 없어요. 떠오르면 바로 말해보세요 🎤</p>
+  </section>
+</main>
+
+<!-- 3. AI 에게 보내기 -->
+<footer class="send" id="sendBar" hidden>
+  <span id="sendCount"></span>
+  <button id="sendBtn" class="primary">AI 요청문 만들기</button>
+</footer>
+
+<dialog id="promptDlg">
+  <h2>Claude 에 붙여넣기</h2>
+  <textarea id="promptText" rows="14"></textarea>
+  <div class="row">
+    <button id="copyBtn" class="primary">복사하기</button>
+    <button id="doneBtn">보낸 걸로 표시</button>
+    <button data-close>닫기</button>
+  </div>
+</dialog>
+
+<dialog id="settingsDlg">
+  <h2>설정</h2>
+  <label>프로젝트 (한 줄에 하나 · <code>이름: 알아들을 말, 말</code>)
+    <textarea id="projectsText" rows="6"></textarea>
+  </label>
+  <div class="row">
+    <button id="saveSettings" class="primary">저장</button>
+    <button id="exportBtn">백업 내려받기</button>
+    <label class="filebtn">백업 불러오기<input type="file" id="importFile" accept="application/json" hidden></label>
+  </div>
+  <p class="small">기록은 이 기기 브라우저 안에만 저장돼요. 가끔 백업해두세요.</p>
+  <div class="row"><button data-close>닫기</button></div>
+</dialog>
+
+<div id="toast" class="toast"></div>
+<script src="/app.js"></script>
+</body>
+</html>

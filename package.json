@@ -1,0 +1,9 @@
+{
+  "name": "heyai",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "serve": "node serve.mjs",
+    "deploy": "npx --yes wrangler@4 pages deploy public --project-name heyai --branch main --commit-dirty=true"
+  }
+}
