@@ -27,7 +27,7 @@
 - 인터넷에 안 올려도 됨. 기록은 아이폰 안에만 저장
 - **Siri: "hey ai 기록"** → 말하면 앱을 안 열고 바로 저장
 - 동작 버튼·뒷면 탭·잠금 화면에 "hey ai 로 말하기" 연결 가능 (단축어 앱)
-- 빌드: `cd ios && ./build.sh device` → Xcode 로 아이폰에 설치
+- 설치: 아이폰 연결 후 `cd ios && ./install.sh`
   (무료 계정은 7일마다 다시 설치 — alfred 와 같음)
 - 개발자 팀 ID 는 `ios/Local.xcconfig` (저장소에 안 올림): `DEVELOPMENT_TEAM = 팀ID`
 
