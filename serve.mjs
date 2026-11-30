@@ -20,4 +20,7 @@ http.createServer((req, res) => {
   if (!fs.existsSync(file)) { res.writeHead(404, { 'Content-Type': TYPES['.html'] }); res.end('없는 페이지'); return; }
   res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
   fs.createReadStream(file).pipe(res);
+}).on('error', (e) => {
+  if (e.code === 'EADDRINUSE') console.log(`이미 켜져 있어요 → http://localhost:${port} 를 열면 돼요`);
+  else throw e;
 }).listen(port, '127.0.0.1', () => console.log(`미리보기: http://localhost:${port}`));
