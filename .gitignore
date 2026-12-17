@@ -2,5 +2,6 @@
 node_modules/
 .wrangler/
 ios/build/
+ios/build.noindex/
 ios/*.xcodeproj/
 ios/Local.xcconfig
