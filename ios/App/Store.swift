@@ -17,6 +17,34 @@ struct Note: Codable, Identifiable, Equatable {
     var project: String
     var at = Date()
     var done = false
+    // 나중에 더한 칸은 옵션으로: 예전 notes.json 도 그대로 읽힌다
+    var star: Bool?
+    var answer: String?
+    var starred: Bool { star ?? false }
+}
+
+/// 요청문에 넣을 답 길이
+enum AnswerStyle: String, CaseIterable {
+    case normal, short, deep
+    var label: String {
+        switch self { case .normal: "보통"; case .short: "짧게"; case .deep: "자세히" }
+    }
+    var line: String? {
+        switch self {
+        case .normal: nil
+        case .short: "답은 항목마다 세 줄 안으로 짧게 해줘."
+        case .deep: "답은 예시와 이유까지 자세히 해줘."
+        }
+    }
+}
+
+/// 최근 7일 돌아보기
+struct WeekStats {
+    struct Day: Identifiable { let id: Int; let label: String; let count: Int }
+    var days: [Day]
+    var kinds: [(Kind, Int)]
+    var total: Int
+    var done: Int
 }
 
 struct Project: Hashable {
@@ -30,9 +58,8 @@ final class Store {
     static let shared = Store()
 
     static let defaultProjects = """
-    엔셈: 엔셈, 엔샘, yensem, 계산기, 블로그, 애드센스
-    alfred: 알프레드, alfred, 가계부, 지갑, 주짓수
-    hey ai: 헤이 ai, 헤이에이아이, hey ai, 이 앱
+    공부: 공부, 강의, 독서, 시험
+    일: 회사, 회의, 업무, 코드
     일상:
     """
 
@@ -133,16 +160,40 @@ final class Store {
         }
     }
 
+    // MARK: 검색 · 돌아보기
+    /// 띄어 쓴 낱말이 모두 들어 있는 기록 (내용 · 받은 답 · 프로젝트 · 종류)
+    static func matches(_ n: Note, _ query: String) -> Bool {
+        let hay = [n.text, n.answer ?? "", n.project, n.kind.label].joined(separator: " ").lowercased()
+        return query.lowercased().split(whereSeparator: \.isWhitespace).allSatisfy { hay.contains($0) }
+    }
+
+    func weekStats(now: Date = .now) -> WeekStats {
+        let cal = Calendar.current
+        let today = cal.startOfDay(for: now)
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "ko_KR")
+        f.dateFormat = "E"
+        let start = cal.date(byAdding: .day, value: -6, to: today)!
+        let recent = notes.filter { $0.at >= start && $0.at <= now }
+        let days = (0..<7).map { i -> WeekStats.Day in
+            let d = cal.date(byAdding: .day, value: i, to: start)!
+            return .init(id: i, label: i == 6 ? "오늘" : f.string(from: d), count: recent.filter { cal.isDate($0.at, inSameDayAs: d) }.count)
+        }
+        return WeekStats(days: days, kinds: Kind.allCases.map { k in (k, recent.filter { $0.kind == k }.count) },
+                         total: recent.count, done: recent.filter(\.done).count)
+    }
+
     // MARK: AI 요청문
-    func buildPrompt(_ list: [Note]) -> String {
+    func buildPrompt(_ list: [Note], style: AnswerStyle = .normal) -> String {
         var out = [
             "일상에서 떠오를 때마다 짧게 남긴 메모야. 말로 하거나 대충 쓴 거라 문장이 엉성할 수 있으니 뜻을 짐작해서 읽어줘.",
             "- [궁금] 은 중학생도 알 수 있게 쉽게 설명하고, 내 생각이 맞는지도 짚어줘.",
             "- [할 일] 은 우선순위를 매겨서 바로 시작할 수 있게 계획을 세워줘.",
             "- [후기] 는 고칠 점으로 정리하고, [아이디어] 는 솔직한 의견과 다음 단계를 알려줘.",
-            "애매한 건 질문해줘.",
-            "",
         ]
+        if list.contains(where: \.starred) { out.append("- ★ 표시한 것부터 먼저 답해줘.") }
+        if let line = style.line { out.append("- " + line) }
+        out += ["애매한 건 질문해줘.", ""]
         let ordered = list.sorted { $0.at < $1.at }
         var projectOrder: [String] = []
         for n in ordered where !projectOrder.contains(n.project) { projectOrder.append(n.project) }
@@ -152,7 +203,7 @@ final class Store {
                 let g = ordered.filter { $0.project == p && $0.kind == k }
                 guard !g.isEmpty else { continue }
                 out.append("[\(k.label)]")
-                out += g.map { "- \($0.text) (\(Self.when($0.at)))" }
+                out += g.map { "- \($0.starred ? "★ " : "")\($0.text) (\(Self.when($0.at)))" }
             }
             out.append("")
         }

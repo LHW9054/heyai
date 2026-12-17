@@ -28,6 +28,9 @@ struct ContentView: View {
     @State private var selected = Set<UUID>()
     @State private var showPrompt = false
     @State private var showSettings = false
+    @State private var showWeek = false
+    @State private var query = ""
+    @State private var answering: Note?
     @State private var editing: Note?
     @State private var editText = ""
     @State private var toast: String?
@@ -42,6 +45,7 @@ struct ContentView: View {
                 VStack(spacing: 0) {
                     header
                     capture
+                    if store.notes.count >= 3 || !query.isEmpty { searchField }
                     filters
                     list
                 }
@@ -60,6 +64,8 @@ struct ContentView: View {
             }
         }
         .sheet(isPresented: $showSettings) { SettingsView() }
+        .sheet(isPresented: $showWeek) { WeekView(stats: store.weekStats()).presentationDetents([.medium]) }
+        .sheet(item: $answering) { AnswerView(note: $0) { store.update($0); show($0.answer == nil ? "답을 지웠어요" : "답을 저장했어요") } }
         .alert("고치기", isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } })) {
             TextField("내용", text: $editText, axis: .vertical)
             Button("저장") {
@@ -86,9 +92,15 @@ struct ContentView: View {
             (Text("hey ").fontWeight(.medium) + Text("ai").fontWeight(.bold).foregroundColor(.accent))
                 .font(.system(size: 24))
             Spacer()
+            Button { showWeek = true } label: {
+                Image(systemName: "chart.bar").font(.title3).foregroundStyle(Color.dim)
+            }
+            .accessibilityLabel("이번 주 돌아보기")
+            .padding(.trailing, 14)
             Button { showSettings = true } label: {
                 Image(systemName: "gearshape").font(.title3).foregroundStyle(Color.dim)
             }
+            .accessibilityLabel("설정")
         }
         .padding(.horizontal, 20)
         .padding(.top, 8)
@@ -150,6 +162,24 @@ struct ContentView: View {
         }
     }
 
+    // MARK: 찾기
+    private var searchField: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass").foregroundStyle(Color.dim)
+            TextField("", text: $query, prompt: Text("찾기 · 보낸 것과 받은 답까지").foregroundColor(.dim))
+                .autocorrectionDisabled()
+                .onChange(of: query) { selected.removeAll() }
+            if !query.isEmpty {
+                Button { query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Color.dim) }
+                    .accessibilityLabel("지우기")
+            }
+        }
+        .padding(.horizontal, 14).padding(.vertical, 10)
+        .background(Color.card, in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.line))
+        .padding(.horizontal, 16).padding(.top, 20)
+    }
+
     // MARK: 필터
     private var openNotes: [Note] { store.notes.filter { !$0.done } }
 
@@ -190,21 +220,24 @@ struct ContentView: View {
 
     private var visible: [Note] {
         let f = currentFilter
-        return store.notes.filter { n in
+        let q = query.trimmingCharacters(in: .whitespaces)
+        let found = store.notes.filter { n in
+            if !q.isEmpty && !Store.matches(n, q) { return false }
             switch f {
-            case "all": return !n.done
+            case "all": return q.isEmpty ? !n.done : true
             case "done": return n.done
             case let f where f.hasPrefix("#"): return !n.done && n.project == String(f.dropFirst())
             default: return !n.done && n.kind.rawValue == f
             }
         }
+        return found.filter(\.starred) + found.filter { !$0.starred }
     }
 
     // MARK: 목록
     private var list: some View {
         LazyVStack(spacing: 8) {
             if visible.isEmpty {
-                Text("아직 없어요. 떠오르면 바로 말해보세요 🎤")
+                Text(query.isEmpty ? "아직 없어요. 떠오르면 바로 말해보세요 🎤" : "'\(query)' 는 없어요")
                     .foregroundStyle(Color.dim).padding(.top, 30)
             }
             ForEach(visible) { note in row(note) }
@@ -221,10 +254,22 @@ struct ContentView: View {
                 .padding(.top, 1)
             VStack(alignment: .leading, spacing: 8) {
                 Text(n.text).frame(maxWidth: .infinity, alignment: .leading)
+                if let a = n.answer {
+                    Text(a).font(.callout)
+                        .padding(.leading, 12).padding(.vertical, 4)
+                        .overlay(alignment: .leading) { Rectangle().fill(Kind.question.color).frame(width: 3) }
+                }
                 HStack(spacing: 6) {
                     tag(n.kind.label, n.kind.color) { var m = n; m.kind = n.kind.next; store.update(m) }
                     tag("#" + n.project, .accent2) { var m = n; m.project = store.nextProject(after: n.project); store.update(m) }
                     Text(Store.when(n.at)).font(.caption).foregroundStyle(Color.dim)
+                    Spacer(minLength: 0)
+                    Button { var m = n; m.star = n.starred ? nil : true; store.update(m) } label: {
+                        Image(systemName: n.starred ? "star.fill" : "star").font(.callout)
+                            .foregroundStyle(n.starred ? Kind.review.color : Color.dim)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(n.starred ? "중요 풀기" : "중요")
                 }
             }
         }
@@ -236,6 +281,7 @@ struct ContentView: View {
         .onTapGesture { if sel { selected.remove(n.id) } else { selected.insert(n.id) } }
         .contextMenu {
             Button { editText = n.text; editing = n } label: { Label("고치기", systemImage: "pencil") }
+            Button { answering = n } label: { Label(n.answer == nil ? "받은 답 적기" : "받은 답 고치기", systemImage: "text.bubble") }
             Button { UIPasteboard.general.string = n.text; show("복사했어요") } label: { Label("이것만 복사", systemImage: "doc.on.doc") }
             Button(role: .destructive) { store.delete(n); selected.remove(n.id); show("지웠어요") } label: { Label("지우기", systemImage: "trash") }
         }

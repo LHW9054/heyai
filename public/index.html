@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>hey ai</title>
 <meta name="theme-color" content="#0f0f14">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -16,7 +16,10 @@
 <body>
 <header class="top">
   <h1>hey <b>ai</b></h1>
-  <button id="settingsBtn" class="icon" aria-label="설정">⚙︎</button>
+  <div>
+    <button id="weekBtn" class="icon" aria-label="이번 주 돌아보기">▥</button>
+    <button id="settingsBtn" class="icon" aria-label="설정">⚙︎</button>
+  </div>
 </header>
 
 <main>
@@ -36,6 +39,7 @@
 
   <!-- 2. 모아둔 것 -->
   <section class="inbox">
+    <input id="search" class="search" type="search" placeholder="찾기 · 보낸 것과 받은 답까지" aria-label="찾기" autocomplete="off" hidden>
     <div class="filters" id="filters"></div>
     <ul id="list" class="list"></ul>
     <p id="empty" class="empty">아직 없어요. 떠오르면 바로 말해보세요 🎤</p>
@@ -49,13 +53,32 @@
 </footer>
 
 <dialog id="promptDlg">
-  <h2>Claude 에 붙여넣기</h2>
+  <h2>쓰는 AI 에 붙여넣기</h2>
+  <div class="filters" id="styles" role="group" aria-label="답 길이"></div>
   <textarea id="promptText" rows="14"></textarea>
   <div class="row">
     <button id="copyBtn" class="primary">복사하기</button>
     <button id="doneBtn">보낸 걸로 표시</button>
     <button data-close>닫기</button>
   </div>
+</dialog>
+
+<dialog id="answerDlg">
+  <h2>받은 답</h2>
+  <p id="answerFor" class="small"></p>
+  <textarea id="answerText" rows="8" placeholder="AI 가 알려 준 것 중 남기고 싶은 부분만" aria-label="받은 답"></textarea>
+  <div class="row">
+    <button id="saveAnswer" class="primary">저장</button>
+    <button data-close>닫기</button>
+  </div>
+</dialog>
+
+<dialog id="weekDlg">
+  <h2>이번 주 돌아보기</h2>
+  <p id="weekSum"></p>
+  <div id="weekBars" class="week"></div>
+  <div id="weekKinds" class="row"></div>
+  <div class="row"><button data-close>닫기</button></div>
 </dialog>
 
 <dialog id="settingsDlg">
@@ -73,6 +96,6 @@
 </dialog>
 
 <div id="toast" class="toast"></div>
-<script src="/app.js"></script>
+<script type="module" src="/app.js"></script>
 </body>
 </html>

@@ -6,6 +6,7 @@ set -e
 setopt pipefail
 cd "$(dirname "$0")"
 export DEVELOPER_DIR=${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}
+[ -f Local.xcconfig ] || echo '// 아이폰에 설치하려면: DEVELOPMENT_TEAM = 팀ID' > Local.xcconfig
 xcodegen generate --quiet
 case "${1:-sim}" in
   sim)    xcodebuild -project HeyAI.xcodeproj -scheme HeyAI -configuration Debug -derivedDataPath build \

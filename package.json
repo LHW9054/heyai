@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "serve": "node serve.mjs",
+    "test": "node --test",
     "deploy": "npx --yes wrangler@4 pages deploy public --project-name heyai --branch main --commit-dirty=true"
   }
 }
